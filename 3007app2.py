@@ -3,17 +3,16 @@ import numpy as np
 import matplotlib.pyplot as plt
 import io
 
-# ==========================================
-# 0. WEB PAGE CONFIGURATION
-# ==========================================
+################################
+# 1. WEB PAGE CONFIGURATION
+################################
 st.set_page_config(page_title="Dispersive TMM & Plasmonics", layout="wide")
 st.title("Multilayer Plasmonic Solver")
 
-# ==========================================
-# 1. HELPER: DATA PARSER & PHYSICS CONVERTER
-# ==========================================
+################################
+# 2. DATA READING
+################################
 def parse_uploaded_file(uploaded_file):
-    """Membaca file data mentah (CSV/TXT) dan menghapus baris teks/header"""
     try:
         content = uploaded_file.getvalue().decode('utf-8')
         clean_lines = []
@@ -53,10 +52,10 @@ def get_nc_array(layer_mats, current_lam, input_type):
         nc_list.append(nc)
     return np.array(nc_list)
 
-# ==========================================
-# 2. UI: SIDEBAR FOR INPUT PARAMETERS
-# ==========================================
-st.sidebar.header("⚙️ System Parameters")
+################################
+# 3. SIDEBAR INPUT PARAMETER
+################################
+st.sidebar.header("System Parameters")
 pol = st.sidebar.radio("Polarization Mode", ('P-Pol (TM)', 'S-Pol (TE)'))
 
 st.sidebar.markdown("---")
@@ -94,7 +93,7 @@ for i in range(num_layers):
         
     st.sidebar.markdown(f"**{label_layer}**")
     
-    # Pemilih Sumber Material per Lapisan
+    #MATERIAL SELECTION
     mat_source = st.sidebar.selectbox(f"Data Source", ["Constant Value", "Import File (.csv/.txt)"], key=f"src_{i}")
     
     d_val = 0.0
@@ -141,9 +140,9 @@ E0 = st.sidebar.number_input("Amplitude E0 (V/m)", value=100.0)
 # Array ekstraksi ketebalan untuk core TMM
 d_vals = np.array([mat['d'] for mat in layer_mats])
 
-# ==========================================
-# 3. PHYSICS FUNCTIONS (TMM)
-# ==========================================
+################################
+# 4. PHYSICS FUNCTIONS (Transfer Matrix Method - TMM)
+################################
 def get_max_snapshot(comp_arr):
     if np.max(np.abs(comp_arr)) < 1e-12: 
         return np.zeros_like(comp_arr, dtype=float)
@@ -200,15 +199,15 @@ def calc_tmm_global(pol, n_c, d_nm, th_arr_rad, lam_val):
     
     return R_pow, T_pow, A_pow, r_tot, t_tot
 
-# ==========================================
+################################
 # UI TABS SETUP
-# ==========================================
-# Membuat dua tab utama untuk memisahkan konten
+################################
 tab1, tab2 = st.tabs(["1D Analytical Results (R, T, A)", "2D Field Profiles"])
 
-# ==========================================
+################################################################
 # TAB 1: 1D TMM CALCULATION & DYNAMIC PLOTTING
-# ==========================================
+################################################################
+
 with tab1:
     theta_array_deg = np.linspace(0, 89.9, 500)
     theta_array_rad = np.radians(theta_array_deg)
@@ -278,9 +277,9 @@ with tab1:
     st.pyplot(fig)
 
 
-# ==========================================
+################################################################
 # TAB 2: TMM BACKPROPAGATION 2D (FIELD PROFILES)
-# ==========================================
+################################################################
 with tab2:
     # Evaluasi matriks medan pada kondisi statis (lam dan th_choice)
     n_c_2d = get_nc_array(layer_mats, lam, input_type)
@@ -422,11 +421,11 @@ with tab2:
         fig_h.colorbar(mesh_h, ax=ax_h, fraction=0.046, pad=0.04).set_label('Amplitude H (A/m)')
         st.pyplot(fig_h)
 
-# ==========================================
-# 6. DATA CALCULATE AND EXTRACTION BUTTON 
-# ==========================================
+################################
+# 6. DATA CALCULATE AND EXTRACTION 
+################################
 st.markdown("---")
-# Tombol unduh dibiarkan di luar tab agar selalu bisa diakses kapan saja
+# Ada button download bisa diakses kapan saja
 if st.button("Calculate & Prepare Extraction Data (TM & TE)"):
     # Karena ekstraksi dilakukan terhadap sudut incident (Angle) dan lam tetap, 
     # evaluasi materi dilakukan sekali di n_c_lam
@@ -450,7 +449,7 @@ if st.button("Calculate & Prepare Extraction Data (TM & TE)"):
     np.savetxt(csv_buffer, data_matrix, fmt='%.6f', delimiter='\t', header=header_text, comments='')
     
     st.download_button(
-        label="📥 Download File Data_Fresnel_TMM_Complete.txt",
+        label="Download File Data_Fresnel_TMM_Complete.txt",
         data=csv_buffer.getvalue(),
         file_name="Data_Fresnel_TMM_Complete.txt",
         mime="text/plain"
